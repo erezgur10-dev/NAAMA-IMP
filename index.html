@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>דמו - מערכת ניהול משמרות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: 'Heebo', Arial, sans-serif; background: #f1f5f9; color: #1f2937; -webkit-font-smoothing: antialiased; }
+button { cursor: pointer; border: none; font-family: inherit; }
+input, select, textarea { font-family: inherit; }
+a { color: inherit; text-decoration: none; }
+
+/* Layout */
+.app { max-width: 480px; margin: 0 auto; background: #fff; min-height: 100vh; box-shadow: 0 0 40px rgba(0,0,0,0.08); position: relative; padding-bottom: 80px; }
+.screen { display: none; padding: 20px; }
+.screen.active { display: block; }
+.header { background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 100%); color: white; padding: 16px 20px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.header h1 { font-size: 18px; font-weight: 700; }
+.header .sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+.header-row { display: flex; justify-content: space-between; align-items: center; }
+.icon-btn { background: rgba(255,255,255,0.15); padding: 8px; border-radius: 8px; color: white; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+.icon-btn:hover { background: rgba(255,255,255,0.25); }
+
+/* Bottom nav */
+.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: white; border-top: 1px solid #e5e7eb; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0 12px; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); z-index: 9; }
+.nav-item { display: flex; flex-direction: column; align-items: center; padding: 4px; color: #94a3b8; font-size: 11px; gap: 4px; background: none; transition: color 0.2s; }
+.nav-item.active { color: #1F4E79; }
+.nav-item:hover { color: #2E75B6; }
+.nav-item svg { width: 22px; height: 22px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; transition: all 0.2s; }
+.btn-primary { background: #1F4E79; color: white; }
+.btn-primary:hover { background: #173A5C; }
+.btn-success { background: #16a34a; color: white; }
+.btn-success:hover { background: #15803d; }
+.btn-danger { background: #dc2626; color: white; }
+.btn-warning { background: #f59e0b; color: white; }
+.btn-secondary { background: #e2e8f0; color: #1e293b; }
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-ghost { background: transparent; color: #64748b; }
+.btn-block { width: 100%; }
+.btn-lg { padding: 14px 22px; font-size: 16px; }
+
+/* Cards */
+.card { background: white; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 12px; border: 1px solid #f1f5f9; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-title { font-size: 16px; font-weight: 700; color: #1e293b; }
+
+/* Form */
+.form-group { margin-bottom: 14px; }
+.label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+.input { width: 100%; padding: 12px 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 15px; transition: border-color 0.2s; background: #f8fafc; }
+.input:focus { outline: none; border-color: #2E75B6; background: white; box-shadow: 0 0 0 3px rgba(46,117,182,0.1); }
+.input-lg { padding: 14px 16px; font-size: 16px; }
+.input-otp { text-align: center; font-size: 28px; letter-spacing: 12px; font-weight: 700; }
+
+/* Badges */
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.badge-green { background: #dcfce7; color: #15803d; }
+.badge-red { background: #fee2e2; color: #b91c1c; }
+.badge-yellow { background: #fef3c7; color: #a16207; }
+.badge-blue { background: #dbeafe; color: #1d4ed8; }
+.badge-gray { background: #f1f5f9; color: #475569; }
+.badge-purple { background: #f3e8ff; color: #7c3aed; }
+
+/* Stats */
+.stat { background: #f8fafc; padding: 12px; border-radius: 10px; }
+.stat-label { font-size: 11px; color: #64748b; font-weight: 500; }
+.stat-value { font-size: 22px; font-weight: 700; color: #1F4E79; margin-top: 4px; }
+
+/* Quick actions grid */
+.quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.quick-card { background: white; border: 1px solid #f1f5f9; border-radius: 14px; padding: 12px 8px; text-align: center; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.quick-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.quick-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; color: white; }
+.quick-label { font-size: 12px; font-weight: 600; color: #1e293b; }
+
+/* Schedule grid */
+.schedule-table { width: 100%; border-collapse: collapse; font-size: 12px; background: white; border-radius: 10px; overflow: hidden; }
+.schedule-table th { background: #1F4E79; color: white; padding: 8px 4px; font-weight: 600; text-align: center; font-size: 11px; }
+.schedule-table th .day-num { display: block; font-size: 10px; opacity: 0.85; font-weight: 400; }
+.schedule-table td { padding: 6px 3px; border: 1px solid #e2e8f0; vertical-align: top; min-width: 60px; }
+.shift-label { background: #f8fafc; font-weight: 600; padding: 8px 4px !important; text-align: center; color: #1F4E79; }
+.shift-cell { background: white; }
+.assignment { background: #dbeafe; color: #1e3a8a; padding: 4px 6px; border-radius: 6px; margin-bottom: 3px; font-size: 11px; }
+.assignment .name { font-weight: 600; display: block; }
+.assignment .role { opacity: 0.7; font-size: 10px; }
+.assignment.open { background: #fef3c7; color: #92400e; }
+.assignment.mine { background: #dcfce7; color: #166534; border: 2px solid #16a34a; }
+
+/* Availability grid */
+.avail-table { width: 100%; font-size: 12px; }
+.avail-table th { padding: 8px 4px; font-weight: 600; text-align: center; font-size: 11px; color: #475569; }
+.avail-table td { padding: 4px 2px; }
+.avail-cell { width: 100%; padding: 10px 4px; border-radius: 8px; border: 2px solid transparent; font-size: 11px; font-weight: 600; transition: all 0.15s; cursor: pointer; }
+.avail-cell.unavailable { background: #f1f5f9; color: #94a3b8; border-color: #e2e8f0; }
+.avail-cell.available { background: #dcfce7; color: #166534; border-color: #16a34a; }
+.avail-cell.preferred { background: #16a34a; color: white; border-color: #15803d; }
+.avail-cell.vacation { background: #fed7aa; color: #c2410c; border-color: #f97316; }
+.avail-cell:hover { transform: scale(1.02); }
+
+/* List items */
+.list-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border-radius: 12px; margin-bottom: 8px; transition: all 0.2s; }
+.list-item:hover { background: #f8fafc; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; flex-shrink: 0; }
+.list-content { flex: 1; min-width: 0; }
+.list-title { font-weight: 600; color: #1e293b; font-size: 14px; }
+.list-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+/* Clock screen */
+.clock-display { background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 100%); border-radius: 20px; padding: 30px 20px; color: white; text-align: center; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(31,78,121,0.25); }
+.clock-time { font-size: 48px; font-weight: 700; letter-spacing: 2px; }
+.clock-status { font-size: 14px; opacity: 0.9; margin-top: 8px; }
+.clock-info { background: rgba(255,255,255,0.15); padding: 8px 14px; border-radius: 20px; display: inline-block; margin-top: 12px; font-size: 13px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 16px; }
+.tab { flex: 1; padding: 10px; text-align: center; border-radius: 9px; background: transparent; color: #64748b; font-weight: 600; font-size: 13px; transition: all 0.2s; }
+.tab.active { background: white; color: #1F4E79; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+/* Modal */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+.modal-backdrop.active { display: flex; }
+.modal { background: white; border-radius: 16px; padding: 24px; max-width: 400px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.modal-title { font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 16px; }
+.close-x { float: left; background: #f1f5f9; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #64748b; }
+
+/* QR display */
+.qr-box { background: white; padding: 20px; border-radius: 16px; text-align: center; }
+.qr-image { width: 200px; height: 200px; margin: 0 auto; background: repeating-linear-gradient(0deg, #000 0, #000 4px, white 4px, white 8px), repeating-linear-gradient(90deg, #000 0, #000 4px, white 4px, white 8px); background-blend-mode: multiply; border: 8px solid white; box-shadow: 0 0 0 2px #e2e8f0; border-radius: 8px; position: relative; }
+.qr-image::after { content: ''; position: absolute; inset: 30%; background: white; }
+
+/* Login screen */
+.login-screen { min-height: 100vh; background: linear-gradient(135deg, #1F4E79 0%, #2E75B6 100%); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.login-card { background: white; border-radius: 24px; padding: 30px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.login-logo { width: 70px; height: 70px; background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+.login-title { text-align: center; font-size: 22px; font-weight: 700; color: #1e293b; }
+.login-sub { text-align: center; color: #64748b; font-size: 14px; margin: 8px 0 24px; }
+
+/* Toast */
+.toast { position: fixed; top: 80px; right: 50%; transform: translateX(50%); background: #1e293b; color: white; padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2); z-index: 1000; display: none; animation: slideDown 0.3s; }
+.toast.success { background: #16a34a; }
+.toast.error { background: #dc2626; }
+@keyframes slideDown { from { transform: translate(50%, -20px); opacity: 0; } to { transform: translate(50%, 0); opacity: 1; } }
+
+/* Dashboard greeting */
+.greeting { background: linear-gradient(135deg, #fef3c7 0%, #fcd34d 100%); padding: 16px 20px; border-radius: 16px; margin-bottom: 16px; }
+.greeting h2 { color: #78350f; font-size: 20px; }
+.greeting p { color: #92400e; font-size: 13px; margin-top: 4px; }
+
+/* Next shift card */
+.next-shift { background: linear-gradient(135deg, #1F4E79 0%, #3b82f6 100%); border-radius: 16px; padding: 16px 20px; color: white; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(31,78,121,0.2); }
+.next-shift .label { font-size: 11px; opacity: 0.85; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; }
+.next-shift .time { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.next-shift .info { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+/* WhatsApp preview */
+.wa-msg { background: #dcf8c6; padding: 10px 14px; border-radius: 14px; margin-bottom: 8px; font-size: 13px; line-height: 1.5; max-width: 80%; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+.wa-meta { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+/* Charts */
+.chart-container { position: relative; height: 220px; margin: 12px 0; }
+
+/* Empty state */
+.empty { text-align: center; padding: 40px 20px; color: #94a3b8; }
+.empty svg { margin: 0 auto 12px; opacity: 0.5; }
+
+/* Demo banner */
+.demo-banner { background: linear-gradient(90deg, #fbbf24, #f59e0b); color: white; padding: 8px 14px; text-align: center; font-size: 12px; font-weight: 600; position: sticky; top: 0; z-index: 11; }
+
+/* Role switcher */
+.role-switcher { background: white; border-bottom: 1px solid #e2e8f0; padding: 8px 16px; display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.role-chip { padding: 6px 12px; background: #f1f5f9; color: #475569; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; transition: all 0.2s; }
+.role-chip.active { background: #1F4E79; color: white; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+<!-- DEMO BANNER -->
+<div class="demo-banner" id="demoBanner">🎯 דמו אינטראקטיבי - לחץ כדי לעבור בין מסכים ולנסות תפקידים שונים</div>
+
+<!-- ROLE SWITCHER -->
+<div class="role-switcher" id="roleSwitcher" style="display:none">
+  <button class="role-chip active" onclick="switchRole('EMPLOYEE')">👤 עובד</button>
+  <button class="role-chip" onclick="switchRole('SHIFT_LEAD')">⭐ אחראי משמרת</button>
+  <button class="role-chip" onclick="switchRole('BRANCH_MANAGER')">🏪 מנהל סניף</button>
+  <button class="role-chip" onclick="switchRole('SUPER_ADMIN')">👑 מנהל מערכת</button>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div class="screen active" id="screen-login">
+  <div class="login-screen" style="margin: -20px;">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1F4E79" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      </div>
+      <h1 class="login-title">ניהול משמרות</h1>
+      <p class="login-sub" id="loginSub">הזן את מספר הטלפון שלך</p>
+
+      <div id="loginStep1">
+        <div class="form-group">
+          <label class="label">טלפון נייד</label>
+          <input type="tel" class="input input-lg" id="loginPhone" placeholder="050-1234567" dir="ltr" style="text-align: left;" value="050-1234567">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" onclick="sendOtp()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+          שלח קוד בוואטסאפ
+        </button>
+        <p style="text-align: center; margin-top: 16px; font-size: 12px; color: #94a3b8;">
+          🔒 הקוד יישלח בוואטסאפ - חינמי
+        </p>
+      </div>
+
+      <div id="loginStep2" style="display:none">
+        <div class="form-group">
+          <label class="label">קוד אימות (6 ספרות)</label>
+          <input type="text" class="input input-otp" id="loginCode" placeholder="000000" maxlength="6" value="123456">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" onclick="verifyOtp()">כניסה למערכת</button>
+        <button class="btn btn-ghost btn-block" style="margin-top: 8px;" onclick="document.getElementById('loginStep2').style.display='none'; document.getElementById('loginStep1').style.display='block'; document.getElementById('loginSub').textContent='הזן את מספר הטלפון שלך';">שנה מספר</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="screen-dashboard">
+  <div class="header">
+    <div class="header-row">
+      <div>
+        <h1 id="hdrName">שלום, ארז</h1>
+        <p class="sub" id="hdrSub">סניף תל אביב • <span id="hdrRole">עובד</span></p>
+      </div>
+      <button class="icon-btn" onclick="showToast('יש לך 2 התראות חדשות')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <!-- Next shift -->
+    <div class="next-shift">
+      <div class="label">המשמרת הקרובה שלך</div>
+      <div class="time">מחר 08:00 - 14:00</div>
+      <div class="info">משמרת בוקר • קופאי • סניף תל אביב</div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="quick-grid" id="quickGrid">
+      <button class="quick-card" onclick="showScreen('attendance')">
+        <div class="quick-icon" style="background: #16a34a;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="quick-label">שעון נוכחות</div>
+      </button>
+      <button class="quick-card" onclick="showScreen('schedule')">
+        <div class="quick-icon" style="background: #3b82f6;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="quick-label">הסידור שלי</div>
+      </button>
+      <button class="quick-card" onclick="showScreen('availability')">
+        <div class="quick-icon" style="background: #8b5cf6;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        </div>
+        <div class="quick-label">הגש זמינות</div>
+      </button>
+      <button class="quick-card" onclick="showScreen('requests')">
+        <div class="quick-icon" style="background: #f97316;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="quick-label">פניות</div>
+      </button>
+      <button class="quick-card mgr-only" onclick="showScreen('employees')" style="display:none">
+        <div class="quick-icon" style="background: #ec4899;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="quick-label">עובדים</div>
+      </button>
+      <button class="quick-card mgr-only" onclick="showScreen('reports')" style="display:none">
+        <div class="quick-icon" style="background: #6366f1;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </div>
+        <div class="quick-label">דוחות</div>
+      </button>
+    </div>
+
+    <!-- Stats for manager -->
+    <div class="card mgr-only" style="display:none">
+      <div class="card-header">
+        <div class="card-title">סטטוס סניף</div>
+        <span class="badge badge-green">פעיל</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div class="stat"><div class="stat-label">עובדים פעילים</div><div class="stat-value">23</div></div>
+        <div class="stat"><div class="stat-label">משמרות פתוחות</div><div class="stat-value" style="color:#dc2626">3</div></div>
+        <div class="stat"><div class="stat-label">פניות ממתינות</div><div class="stat-value" style="color:#f59e0b">5</div></div>
+        <div class="stat"><div class="stat-label">ציון איכות סידור</div><div class="stat-value" style="color:#16a34a">94</div></div>
+      </div>
+    </div>
+
+    <!-- Recent activity -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">פעילות אחרונה</div></div>
+      <div class="list-item" style="margin: 0; padding: 8px 0; background: none;">
+        <div class="avatar" style="background: #16a34a;">✓</div>
+        <div class="list-content">
+          <div class="list-title">סידור שבוע 31/5 פורסם</div>
+          <div class="list-sub">לפני שעתיים</div>
+        </div>
+      </div>
+      <div class="list-item" style="margin: 0; padding: 8px 0; background: none;">
+        <div class="avatar" style="background: #f59e0b;">📋</div>
+        <div class="list-content">
+          <div class="list-title">בקשת חופשה מיובל לוי</div>
+          <div class="list-sub">היום בשעה 09:14</div>
+        </div>
+      </div>
+      <div class="list-item" style="margin: 0; padding: 8px 0; background: none;">
+        <div class="avatar" style="background: #3b82f6;">🕐</div>
+        <div class="list-content">
+          <div class="list-title">משמרת חדשה תפסה במהירות</div>
+          <div class="list-sub">אתמול 21:30</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="screen" id="screen-schedule">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div style="text-align: center;">
+        <h1>סידור שבועי</h1>
+        <p class="sub">31/5 - 5/6 • סניף תל אביב</p>
+      </div>
+      <button class="icon-btn" onclick="showWaPreview()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <div style="display: flex; gap: 6px; margin-bottom: 12px; align-items: center;">
+      <button class="btn btn-secondary" style="padding: 8px 12px; font-size: 12px;">◄</button>
+      <div style="flex: 1; text-align: center; font-weight: 600; color: #1e293b; font-size: 14px;">שבוע 31 במאי - 5 ביוני</div>
+      <button class="btn btn-secondary" style="padding: 8px 12px; font-size: 12px;">►</button>
+    </div>
+
+    <div class="mgr-only" style="display: none; gap: 8px; margin-bottom: 12px;">
+      <button class="btn btn-primary" style="flex: 1;" onclick="showToast('האלגוריתם רץ... מצא 47/50 שיבוצים', 'success')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        שיבוץ אוטומטי
+      </button>
+      <button class="btn btn-success" style="flex: 1;" onclick="showWaPreview()">פרסם ושלח</button>
+    </div>
+
+    <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th>משמרת</th>
+            <th>א'<span class="day-num">31/5</span></th>
+            <th>ב'<span class="day-num">1/6</span></th>
+            <th>ג'<span class="day-num">2/6</span></th>
+            <th>ד'<span class="day-num">3/6</span></th>
+            <th>ה'<span class="day-num">4/6</span></th>
+            <th>ו'<span class="day-num">5/6</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="shift-label">בוקר<br><small>08-14</small></td>
+            <td><div class="assignment mine"><span class="name">ארז</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">דנה</span><span class="role">מלצרית</span></div></td>
+            <td><div class="assignment mine"><span class="name">ארז</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">יובל</span><span class="role">מלצר</span></div></td>
+            <td><div class="assignment"><span class="name">רונן</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">דנה</span><span class="role">מלצרית</span></div></td>
+            <td><div class="assignment"><span class="name">רונן</span><span class="role">קופה 1</span></div><div class="assignment open"><span class="name">פתוח</span><span class="role">מלצר</span></div></td>
+            <td><div class="assignment mine"><span class="name">ארז</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">יובל</span><span class="role">מלצר</span></div></td>
+            <td><div class="assignment"><span class="name">דנה</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">רונן</span><span class="role">מלצר</span></div></td>
+          </tr>
+          <tr>
+            <td class="shift-label">ערב<br><small>14-22</small></td>
+            <td><div class="assignment"><span class="name">מאיה</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">תום</span><span class="role">ברמן</span></div></td>
+            <td><div class="assignment"><span class="name">מאיה</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">איתי</span><span class="role">ברמן</span></div></td>
+            <td><div class="assignment open"><span class="name">פתוח</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">תום</span><span class="role">ברמן</span></div></td>
+            <td><div class="assignment"><span class="name">מאיה</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">איתי</span><span class="role">ברמן</span></div></td>
+            <td><div class="assignment"><span class="name">תום</span><span class="role">קופה 1</span></div><div class="assignment"><span class="name">איתי</span><span class="role">ברמן</span></div></td>
+            <td><div class="assignment"><span class="name">תום</span><span class="role">קופה 1</span></div><div class="assignment open"><span class="name">פתוח</span><span class="role">ברמן</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display: flex; gap: 8px; margin-top: 12px; font-size: 11px;">
+      <span><span style="display:inline-block; width:10px; height:10px; background:#dbeafe; border-radius:2px;"></span> משובץ</span>
+      <span><span style="display:inline-block; width:10px; height:10px; background:#dcfce7; border-radius:2px; border:2px solid #16a34a;"></span> שלי</span>
+      <span><span style="display:inline-block; width:10px; height:10px; background:#fef3c7; border-radius:2px;"></span> פתוח לתפיסה</span>
+    </div>
+
+    <div class="card" style="margin-top: 16px; background: #fef3c7; border: 1px solid #fcd34d;">
+      <div style="display: flex; gap: 10px; align-items: start;">
+        <div style="font-size: 24px;">⚠️</div>
+        <div style="flex: 1;">
+          <div style="font-weight: 600; color: #78350f; font-size: 14px;">3 משמרות פתוחות</div>
+          <div style="font-size: 12px; color: #92400e; margin-top: 4px;">לחץ על משמרת פתוחה כדי לתפוס אותה</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 12px; color: #64748b;">ציון איכות סידור</div>
+          <div style="font-size: 28px; font-weight: 700; color: #16a34a;">94/100</div>
+        </div>
+        <div style="text-align: left; font-size: 11px; color: #64748b;">
+          ✓ 47 שיבוצים<br>
+          ⚠ 3 משמרות פתוחות<br>
+          ✓ עומד בכל כללי החוק
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AVAILABILITY -->
+<div class="screen" id="screen-availability">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div style="text-align: center;"><h1>הגשת זמינות</h1><p class="sub">שבוע 7-12 ביוני</p></div>
+      <div style="width: 34px;"></div>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <div class="card" style="background: #dbeafe; border: 1px solid #93c5fd;">
+      <div style="display: flex; align-items: start; gap: 10px;">
+        <div style="font-size: 20px;">💡</div>
+        <div style="font-size: 12px; color: #1e3a8a; line-height: 1.5;">
+          <strong>איך זה עובד:</strong> לחץ על תא כדי לסמן: לא זמין → זמין → מעדיף. "מעדיף" = רוצה לעבוד במשמרת (עדיפות גבוהה בשיבוץ)
+        </div>
+      </div>
+    </div>
+
+    <table class="avail-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>א<br><small>7/6</small></th>
+          <th>ב<br><small>8/6</small></th>
+          <th>ג<br><small>9/6</small></th>
+          <th>ד<br><small>10/6</small></th>
+          <th>ה<br><small>11/6</small></th>
+          <th>ו<br><small>12/6</small></th>
+        </tr>
+      </thead>
+      <tbody id="availBody">
+        <!-- filled by JS -->
+      </tbody>
+    </table>
+
+    <div style="display: flex; gap: 8px; margin: 16px 0; font-size: 11px; flex-wrap: wrap;">
+      <span style="display: flex; align-items: center; gap: 4px;"><span style="width:14px; height:14px; background:#f1f5f9; border-radius:3px;"></span>לא זמין</span>
+      <span style="display: flex; align-items: center; gap: 4px;"><span style="width:14px; height:14px; background:#dcfce7; border:2px solid #16a34a; border-radius:3px;"></span>זמין</span>
+      <span style="display: flex; align-items: center; gap: 4px;"><span style="width:14px; height:14px; background:#16a34a; border-radius:3px;"></span>מעדיף</span>
+    </div>
+
+    <button class="btn btn-primary btn-block btn-lg" onclick="showToast('הזמינות נשמרה בהצלחה ✓', 'success')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      שמור זמינות
+    </button>
+
+    <p style="text-align: center; font-size: 12px; color: #94a3b8; margin-top: 12px;">
+      ⏰ יש להגיש עד יום חמישי 22:00
+    </p>
+  </div>
+</div>
+
+<!-- ATTENDANCE / CLOCK -->
+<div class="screen" id="screen-attendance">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h1>שעון נוכחות</h1>
+      <div style="width: 34px;"></div>
+    </div>
+  </div>
+
+  <div style="padding: 20px;">
+    <div class="clock-display">
+      <div class="clock-time" id="clockTime">14:23:45</div>
+      <div class="clock-status">לא במשמרת</div>
+      <div class="clock-info">📍 GPS אומת • סניף תל אביב</div>
+    </div>
+
+    <button class="btn btn-success btn-block btn-lg" onclick="document.getElementById('qrModal').classList.add('active')" style="margin-bottom: 12px; padding: 18px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      סרוק QR לכניסה
+    </button>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">היסטוריית נוכחות</div></div>
+      <div style="font-size: 13px;">
+        <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9;">
+          <div>
+            <div style="font-weight: 600;">היום</div>
+            <div style="font-size: 11px; color: #94a3b8;">לא הייתה משמרת</div>
+          </div>
+          <span class="badge badge-gray">-</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9;">
+          <div>
+            <div style="font-weight: 600;">25/5 ראשון</div>
+            <div style="font-size: 11px; color: #94a3b8;">08:02 - 14:08 • 6:00 שעות</div>
+          </div>
+          <span class="badge badge-green">בוצע</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9;">
+          <div>
+            <div style="font-weight: 600;">24/5 שישי</div>
+            <div style="font-size: 11px; color: #94a3b8;">08:00 - 13:55 • 5:55 שעות</div>
+          </div>
+          <span class="badge badge-green">בוצע</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 8px 0;">
+          <div>
+            <div style="font-weight: 600;">22/5 רביעי</div>
+            <div style="font-size: 11px; color: #94a3b8;">14:00 - 22:30 • 8:30 שעות</div>
+          </div>
+          <span class="badge badge-blue">+0:30 ש"נ</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">שעות החודש</div></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+        <div class="stat"><div class="stat-label">שעות רגילות</div><div class="stat-value" style="font-size:18px;">128</div></div>
+        <div class="stat"><div class="stat-label">ש. נוספות</div><div class="stat-value" style="font-size:18px;">8.5</div></div>
+        <div class="stat"><div class="stat-label">ברוטו (₪)</div><div class="stat-value" style="font-size:18px;">5,840</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EMPLOYEES -->
+<div class="screen" id="screen-employees">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div style="text-align: center;"><h1>ניהול עובדים</h1><p class="sub">23 עובדים פעילים</p></div>
+      <button class="icon-btn" onclick="showToast('פתח טופס הוספת עובד')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <div style="position: relative; margin-bottom: 12px;">
+      <input class="input" placeholder="חיפוש עובד..." style="padding-right: 38px;">
+      <svg style="position: absolute; right: 12px; top: 12px; color: #94a3b8;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active">הכל (23)</button>
+      <button class="tab">קבועים (15)</button>
+      <button class="tab">ארעיים (8)</button>
+    </div>
+
+    <div id="empList"></div>
+  </div>
+</div>
+
+<!-- REQUESTS -->
+<div class="screen" id="screen-requests">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h1>פניות ובקשות</h1>
+      <button class="icon-btn" onclick="showToast('פתח טופס פנייה חדשה')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <div class="tabs">
+      <button class="tab active" onclick="switchReqTab(this, 'mine')">הפניות שלי</button>
+      <button class="tab mgr-only" style="display:none" onclick="switchReqTab(this, 'pending')">ממתינות לאישור (5)</button>
+    </div>
+
+    <div id="reqList"></div>
+  </div>
+</div>
+
+<!-- BRANCHES -->
+<div class="screen" id="screen-branches">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h1>ניהול סניפים</h1>
+      <button class="icon-btn" onclick="showToast('פתח טופס סניף חדש')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: start;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width:40px;height:40px;background:#dbeafe;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🏪</div>
+            <div>
+              <div style="font-weight: 700; font-size: 16px;">סניף תל אביב</div>
+              <div style="font-size: 12px; color: #64748b;">דיזנגוף 123, תל אביב</div>
+            </div>
+          </div>
+        </div>
+        <span class="badge badge-green">פעיל</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px;">
+        <div class="stat"><div class="stat-label">עובדים</div><div class="stat-value" style="font-size:18px;">23</div></div>
+        <div class="stat"><div class="stat-label">תפקידים</div><div class="stat-value" style="font-size:18px;">5</div></div>
+        <div class="stat"><div class="stat-label">משמרות/שבוע</div><div class="stat-value" style="font-size:18px;">60</div></div>
+      </div>
+      <div style="font-size: 11px; color: #64748b; margin-top: 10px;">מנהל: רונן כהן • א-ו: 08:00-22:00</div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: start;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width:40px;height:40px;background:#dcfce7;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;">🏪</div>
+            <div>
+              <div style="font-weight: 700; font-size: 16px;">סניף ירושלים</div>
+              <div style="font-size: 12px; color: #64748b;">יפו 45, ירושלים</div>
+            </div>
+          </div>
+        </div>
+        <span class="badge badge-green">פעיל</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px;">
+        <div class="stat"><div class="stat-label">עובדים</div><div class="stat-value" style="font-size:18px;">18</div></div>
+        <div class="stat"><div class="stat-label">תפקידים</div><div class="stat-value" style="font-size:18px;">4</div></div>
+        <div class="stat"><div class="stat-label">משמרות/שבוע</div><div class="stat-value" style="font-size:18px;">48</div></div>
+      </div>
+      <div style="font-size: 11px; color: #64748b; margin-top: 10px;">מנהל: מאיה ברק • א-ו: 09:00-21:00</div>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div class="screen" id="screen-reports">
+  <div class="header">
+    <div class="header-row">
+      <button class="icon-btn" onclick="showScreen('dashboard')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h1>דוחות ואנליטיקה</h1>
+      <div style="width: 34px;"></div>
+    </div>
+  </div>
+
+  <div style="padding: 16px;">
+    <div class="card">
+      <div class="card-header"><div class="card-title">עלות שכר חודשית</div></div>
+      <div class="chart-container"><canvas id="chartCost"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">שעות לפי סניף - מאי</div></div>
+      <div class="chart-container" style="height: 200px;"><canvas id="chartBranches"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">ייצוא לתוכנת שכר</div></div>
+      <select class="input" style="margin-bottom: 10px;">
+        <option>חשבשבת (CSV)</option>
+        <option>מיכפל (TXT)</option>
+        <option>חילן / רב-שכר</option>
+        <option>שיקלולית</option>
+        <option>גנרי (Excel)</option>
+      </select>
+      <div style="display: flex; gap: 8px;">
+        <select class="input" style="flex: 1;"><option>מאי 2026</option><option>אפריל 2026</option></select>
+        <button class="btn btn-success" onclick="showToast('הקובץ הורד', 'success')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          ייצא
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">דוחות מהירים</div></div>
+      <div style="display: grid; gap: 6px;">
+        <button class="btn btn-secondary" style="justify-content: space-between;" onclick="showToast('הורד דוח סידור')">
+          <span>📅 סידור שבועי</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="btn btn-secondary" style="justify-content: space-between;" onclick="showToast('הורד דוח שעות')">
+          <span>⏰ שעות עבודה לעובד</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="btn btn-secondary" style="justify-content: space-between;" onclick="showToast('הורד דוח עלויות')">
+          <span>💰 עלות שכר סניף</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="btn btn-secondary" style="justify-content: space-between;" onclick="showToast('הורד דוח נוכחות')">
+          <span>📊 נוכחות והיעדרויות</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <button class="nav-item active" data-screen="dashboard" onclick="showScreen('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>בית</span>
+  </button>
+  <button class="nav-item" data-screen="schedule" onclick="showScreen('schedule')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>סידור</span>
+  </button>
+  <button class="nav-item" data-screen="attendance" onclick="showScreen('attendance')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>שעון</span>
+  </button>
+  <button class="nav-item" data-screen="availability" onclick="showScreen('availability')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    <span>זמינות</span>
+  </button>
+  <button class="nav-item" data-screen="requests" onclick="showScreen('requests')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <span>פניות</span>
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- QR Modal -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal" style="max-width: 320px; text-align: center;">
+    <h3 class="modal-title" style="text-align: center;">סרוק את ה-QR בסניף</h3>
+    <div class="qr-image" style="margin: 0 auto 16px;"></div>
+    <p style="font-size: 12px; color: #64748b; margin-bottom: 4px;">📍 GPS אומת - אתה בסניף</p>
+    <p style="font-size: 11px; color: #94a3b8; margin-bottom: 16px;">הקוד מתחלף כל 30 שניות למניעת זיוף</p>
+    <button class="btn btn-success btn-block" onclick="document.getElementById('qrModal').classList.remove('active'); showToast('הכניסה נרשמה! 14:23', 'success')">
+      ✓ אישור כניסה למשמרת
+    </button>
+    <button class="btn btn-ghost btn-block" style="margin-top: 6px;" onclick="document.getElementById('qrModal').classList.remove('active')">ביטול</button>
+  </div>
+</div>
+
+<!-- WhatsApp Preview Modal -->
+<div class="modal-backdrop" id="waModal">
+  <div class="modal">
+    <h3 class="modal-title">
+      <button class="close-x" onclick="document.getElementById('waModal').classList.remove('active')">✕</button>
+      שליחת סידור בוואטסאפ
+    </h3>
+    <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">תצוגה מקדימה של ההודעות שיישלחו (23 עובדים)</p>
+
+    <div style="background: #ECE5DD; padding: 12px; border-radius: 12px; max-height: 280px; overflow-y: auto;">
+      <div style="font-size: 11px; color: #64748b; text-align: center; margin-bottom: 8px;">→ דנה לוי (050-1234567)</div>
+      <div class="wa-msg" style="margin-right: auto;">
+        שלום דנה 👋<br><br>
+        <b>הסידור שלך לשבוע 31/5-5/6:</b><br>
+        🟢 ראשון 31/5 - בוקר 08:00-14:00 (מלצרית)<br>
+        🟢 שלישי 2/6 - בוקר 08:00-14:00 (מלצרית)<br>
+        🟢 שישי 5/6 - בוקר 08:00-14:00 (קופה 1)<br><br>
+        סה"כ: 18 שעות
+      </div>
+      <div class="wa-meta" style="text-align: left; margin-bottom: 12px;">14:32 ✓✓</div>
+
+      <div style="font-size: 11px; color: #64748b; text-align: center; margin-bottom: 8px;">→ יובל כהן (050-1112233)</div>
+      <div class="wa-msg" style="margin-right: auto;">
+        שלום יובל 👋<br><br>
+        <b>הסידור שלך לשבוע 31/5-5/6:</b><br>
+        🟢 שני 1/6 - בוקר (מלצר)<br>
+        🟢 חמישי 4/6 - בוקר (מלצר)<br><br>
+        סה"כ: 12 שעות
+      </div>
+      <div class="wa-meta" style="text-align: left;">14:32 ✓</div>
+    </div>
+
+    <div style="margin-top: 14px; background: #fef3c7; border-radius: 10px; padding: 10px; font-size: 12px; color: #92400e;">
+      ⏱️ שליחה עם השהיה של 5 שניות בין הודעות (למניעת חסימה)
+    </div>
+
+    <div style="display: flex; gap: 8px; margin-top: 14px;">
+      <button class="btn btn-secondary" style="flex: 1;" onclick="document.getElementById('waModal').classList.remove('active')">ביטול</button>
+      <button class="btn btn-success" style="flex: 2;" onclick="document.getElementById('waModal').classList.remove('active'); showToast('נשלח ל-23 עובדים ✓', 'success')">
+        אשר ושלח לכולם
+      </button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ============= STATE =============
+let currentRole = 'EMPLOYEE';
+let currentScreen = 'login';
+
+// ============= DATA =============
+const ROLES = {
+  EMPLOYEE: { name: 'ארז גור', role: 'עובד', branch: 'סניף תל אביב' },
+  SHIFT_LEAD: { name: 'דנה לוי', role: 'אחראית משמרת', branch: 'סניף תל אביב' },
+  BRANCH_MANAGER: { name: 'רונן כהן', role: 'מנהל סניף', branch: 'סניף תל אביב' },
+  SUPER_ADMIN: { name: 'מאיה אברהם', role: 'מנהלת מערכת', branch: 'כל הסניפים' },
+};
+
+const EMPLOYEES = [
+  { name: 'דנה לוי', role: 'מלצרית, קופאית', type: 'PERMANENT', priority: 9, color: '#ec4899', status: 'active' },
+  { name: 'יובל כהן', role: 'מלצר', type: 'PERMANENT', priority: 8, color: '#3b82f6', status: 'active' },
+  { name: 'רונן ברק', role: 'מנהל משמרת, קופה', type: 'PERMANENT', priority: 10, color: '#8b5cf6', status: 'active' },
+  { name: 'מאיה אברהם', role: 'קופה, ברמנית', type: 'PERMANENT', priority: 8, color: '#f59e0b', status: 'active' },
+  { name: 'תום שמש', role: 'ברמן', type: 'HOURLY', priority: 7, color: '#06b6d4', status: 'active' },
+  { name: 'איתי לוי', role: 'ברמן', type: 'HOURLY', priority: 6, color: '#10b981', status: 'active' },
+  { name: 'נועה גרין', role: 'מלצרית', type: 'YOUTH', priority: 5, color: '#f472b6', status: 'active' },
+  { name: 'אורי דביר', role: 'מלצר', type: 'TEMPORARY', priority: 4, color: '#a855f7', status: 'active' },
+];
+
+const REQUESTS_MINE = [
+  { type: 'חופשה', dates: '20/6 - 25/6', reason: 'נסיעה משפחתית', status: 'APPROVED' },
+  { type: 'החלפת משמרת', dates: 'ראשון 7/6 בוקר', reason: 'תור לרופא', status: 'PENDING' },
+  { type: 'מחלה', dates: '15/5', reason: 'דלקת גרון', status: 'APPROVED' },
+];
+
+const REQUESTS_PENDING = [
+  { type: 'חופשה', from: 'יובל כהן', dates: '15/6 - 20/6', reason: 'בחינה באוניברסיטה', status: 'PENDING' },
+  { type: 'מחלה', from: 'נועה גרין', dates: 'היום', reason: 'אישור רופא מצורף', status: 'PENDING' },
+  { type: 'החלפה', from: 'תום שמש', dates: 'שישי 12/6 ערב', reason: 'אירוע משפחתי', status: 'PENDING' },
+];
+
+// ============= NAVIGATION =============
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + name);
+  if (el) el.classList.add('active');
+  currentScreen = name;
+  // update nav
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.screen === name);
+  });
+  // scroll top
+  window.scrollTo(0, 0);
+  document.getElementById('app').scrollTop = 0;
+
+  // re-render dynamic content
+  if (name === 'employees') renderEmployees();
+  if (name === 'requests') renderRequests();
+  if (name === 'availability') renderAvailability();
+  if (name === 'reports') renderCharts();
+}
+
+function switchRole(role) {
+  currentRole = role;
+  document.querySelectorAll('.role-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const r = ROLES[role];
+  document.getElementById('hdrName').textContent = 'שלום, ' + r.name.split(' ')[0];
+  document.getElementById('hdrSub').innerHTML = r.branch + ' • <span>' + r.role + '</span>';
+
+  // toggle manager-only elements
+  const isManager = role !== 'EMPLOYEE';
+  document.querySelectorAll('.mgr-only').forEach(el => {
+    el.style.display = isManager ? '' : 'none';
+  });
+
+  showToast('עכשיו אתה משתמש כ-' + r.role);
+}
+
+// ============= LOGIN =============
+function sendOtp() {
+  document.getElementById('loginStep1').style.display = 'none';
+  document.getElementById('loginStep2').style.display = 'block';
+  document.getElementById('loginSub').textContent = 'הזן את הקוד שקיבלת בוואטסאפ';
+  showToast('קוד נשלח בוואטסאפ (דמו: 123456)', 'success');
+}
+
+function verifyOtp() {
+  document.getElementById('demoBanner').style.display = 'none';
+  document.getElementById('roleSwitcher').style.display = 'flex';
+  document.getElementById('bottomNav').style.display = 'grid';
+  showScreen('dashboard');
+  showToast('ברוך הבא! 👋', 'success');
+}
+
+// ============= EMPLOYEES =============
+function renderEmployees() {
+  const html = EMPLOYEES.map(e => `
+    <div class="list-item">
+      <div class="avatar" style="background: ${e.color};">${e.name[0]}</div>
+      <div class="list-content">
+        <div class="list-title">${e.name}</div>
+        <div class="list-sub">${e.role}</div>
+      </div>
+      <div style="text-align: left;">
+        <div style="font-size: 11px; color: #64748b;">עדיפות</div>
+        <div style="font-weight: 700; color: #1F4E79;">${e.priority}/10</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('empList').innerHTML = html;
+}
+
+// ============= REQUESTS =============
+function renderRequests(view) {
+  view = view || 'mine';
+  const data = view === 'mine' ? REQUESTS_MINE : REQUESTS_PENDING;
+  const statusMap = {
+    APPROVED: { badge: 'badge-green', text: 'אושר' },
+    PENDING: { badge: 'badge-yellow', text: 'ממתין' },
+    REJECTED: { badge: 'badge-red', text: 'נדחה' },
+  };
+  const typeIcons = { 'חופשה': '🏖️', 'מחלה': '🤒', 'החלפת משמרת': '🔄', 'החלפה': '🔄', 'כללי': '📝' };
+
+  const html = data.map(r => `
+    <div class="card" style="padding: 14px;">
+      <div style="display: flex; gap: 12px; align-items: start;">
+        <div style="font-size: 24px;">${typeIcons[r.type] || '📝'}</div>
+        <div style="flex: 1;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-weight: 700;">${r.type}</div>
+            <span class="badge ${statusMap[r.status].badge}">${statusMap[r.status].text}</span>
+          </div>
+          ${r.from ? `<div style="font-size: 12px; color: #64748b; margin-top: 2px;">מאת: ${r.from}</div>` : ''}
+          <div style="font-size: 13px; color: #475569; margin-top: 4px;">${r.dates}</div>
+          <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">${r.reason}</div>
+          ${view === 'pending' && r.status === 'PENDING' ? `
+            <div style="display: flex; gap: 6px; margin-top: 10px;">
+              <button class="btn btn-success" style="padding: 6px 14px; font-size: 12px;" onclick="approveReq()">✓ אשר</button>
+              <button class="btn btn-danger" style="padding: 6px 14px; font-size: 12px;" onclick="rejectReq()">✗ דחה</button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('reqList').innerHTML = html || '<div class="empty"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><p>אין פניות</p></div>';
+}
+
+function switchReqTab(btn, view) {
+  document.querySelectorAll('#screen-requests .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderRequests(view);
+}
+
+function approveReq() { showToast('הבקשה אושרה ✓', 'success'); }
+function rejectReq() { showToast('הבקשה נדחתה', 'error'); }
+
+// ============= AVAILABILITY =============
+const AVAIL_STATE = {};
+function renderAvailability() {
+  const shifts = [{ key: 'MORNING', label: 'בוקר<br><small>08-14</small>' }, { key: 'EVENING', label: 'ערב<br><small>14-22</small>' }];
+  let html = '';
+  shifts.forEach(s => {
+    html += `<tr><td style="font-weight:600; padding:8px 4px; text-align:center; font-size:11px;">${s.label}</td>`;
+    for (let d = 0; d < 6; d++) {
+      const key = `${d}-${s.key}`;
+      const status = AVAIL_STATE[key] || (Math.random() > 0.5 ? 'available' : 'unavailable');
+      AVAIL_STATE[key] = status;
+      const label = status === 'available' ? 'זמין' : status === 'preferred' ? 'מעדיף' : status === 'vacation' ? 'חופשה' : 'לא זמין';
+      html += `<td><button class="avail-cell ${status}" onclick="toggleAvail('${key}', this)">${label}</button></td>`;
+    }
+    html += '</tr>';
+  });
+  document.getElementById('availBody').innerHTML = html;
+}
+
+function toggleAvail(key, btn) {
+  const cur = AVAIL_STATE[key] || 'unavailable';
+  const next = cur === 'unavailable' ? 'available' : cur === 'available' ? 'preferred' : 'unavailable';
+  AVAIL_STATE[key] = next;
+  btn.className = 'avail-cell ' + next;
+  btn.textContent = next === 'available' ? 'זמין' : next === 'preferred' ? 'מעדיף' : 'לא זמין';
+}
+
+// ============= CHARTS =============
+let chartsRendered = false;
+function renderCharts() {
+  if (chartsRendered) return;
+  chartsRendered = true;
+
+  setTimeout(() => {
+    new Chart(document.getElementById('chartCost'), {
+      type: 'line',
+      data: {
+        labels: ['ינו', 'פבר', 'מרץ', 'אפר', 'מאי'],
+        datasets: [{
+          label: 'תל אביב',
+          data: [42000, 45000, 48000, 46000, 51000],
+          borderColor: '#1F4E79',
+          backgroundColor: 'rgba(31,78,121,0.1)',
+          tension: 0.3,
+          fill: true,
+        }, {
+          label: 'ירושלים',
+          data: [35000, 36000, 38000, 39000, 42000],
+          borderColor: '#16a34a',
+          backgroundColor: 'rgba(22,163,74,0.1)',
+          tension: 0.3,
+          fill: true,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { font: { family: 'Heebo' } } } },
+        scales: { y: { ticks: { callback: v => '₪' + (v/1000) + 'K' } } },
+      },
+    });
+
+    new Chart(document.getElementById('chartBranches'), {
+      type: 'bar',
+      data: {
+        labels: ['קופאי', 'מלצר', 'ברמן', 'מנהל', 'נקיון'],
+        datasets: [{
+          label: 'תל אביב',
+          data: [320, 280, 180, 80, 60],
+          backgroundColor: '#2E75B6',
+        }, {
+          label: 'ירושלים',
+          data: [240, 220, 140, 60, 50],
+          backgroundColor: '#16a34a',
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { font: { family: 'Heebo' } } } },
+        scales: { y: { ticks: { callback: v => v + ' שעות' } } },
+      },
+    });
+  }, 100);
+}
+
+// ============= MODALS =============
+function showWaPreview() {
+  document.getElementById('waModal').classList.add('active');
+}
+
+// ============= TOAST =============
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + (type || '');
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+// ============= CLOCK =============
+function updateClock() {
+  const n = new Date();
+  const t = String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ':' + String(n.getSeconds()).padStart(2,'0');
+  const el = document.getElementById('clockTime');
+  if (el) el.textContent = t;
+}
+setInterval(updateClock, 1000);
+
+// init
+renderEmployees();
+renderRequests();
+renderAvailability();
+</script>
+
+</body>
+</html>
